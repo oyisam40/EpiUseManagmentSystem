@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>API Test</title>
+</head>
+<body>
+    <h1>Employee API Test</h1>
+    <div id="results"></div>
+    
+    <script>
+        async function testAPI() {
+            const results = document.getElementById('results');
+            
+            try {
+                // Test login first
+                const loginResponse = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        username: 'admin',
+                        password: 'admin'
+                    })
+                });
+                
+                if (!loginResponse.ok) {
+                    results.innerHTML = '<p style="color: red;">Login failed</p>';
+                    return;
+                }
+                
+                const loginData = await loginResponse.json();
+                const token = loginData.token;
+                
+                results.innerHTML += '<p style="color: green;">Login successful</p>';
+                
+                // Test get employees
+                const employeesResponse = await fetch('/api/employees/list', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                
+                if (employeesResponse.ok) {
+                    const employees = await employeesResponse.json();
+                    results.innerHTML += `<p style="color: green;">Found ${employees.length} employees</p>`;
+                } else {
+                    results.innerHTML += '<p style="color: red;">Failed to get employees</p>';
+                }
+                
+                // Test create employee
+                const newEmployee = {
+                    employeeNumber: 'TEST001',
+                    name: 'Test',
+                    surname: 'User',
+                    email: 'test@example.com',
+                    role: 'Tester',
+                    salary: 50000,
+                    birthDate: '1990-01-01'
+                };
+                
+                const createResponse = await fetch('/api/employees', {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify(newEmployee)
+                });
+                
+                if (createResponse.ok) {
+                    const created = await createResponse.json();
+                    results.innerHTML += `<p style="color: green;">Created employee: ${created.name} ${created.surname}</p>`;
+                    
+                    // Test update employee
+                    const updatedEmployee = { ...created, salary: 60000 };
+                    const updateResponse = await fetch(`/api/employees/${created.id}`, {
+                        method: 'PUT',
+                        headers: { 
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${token}`
+                        },
+                        body: JSON.stringify(updatedEmployee)
+                    });
+                    
+                    if (updateResponse.ok) {
+                        results.innerHTML += '<p style="color: green;">Updated employee successfully</p>';
+                    } else {
+                        results.innerHTML += '<p style="color: red;">Failed to update employee</p>';
+                    }
+                    
+                    // Test delete employee
+                    const deleteResponse = await fetch(`/api/employees/${created.id}`, {
+                        method: 'DELETE',
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    
+                    if (deleteResponse.ok) {
+                        results.innerHTML += '<p style="color: green;">Deleted employee successfully</p>';
+                    } else {
+                        results.innerHTML += '<p style="color: red;">Failed to delete employee</p>';
+                    }
+                    
+                } else {
+                    results.innerHTML += '<p style="color: red;">Failed to create employee</p>';
+                }
+                
+            } catch (error) {
+                results.innerHTML += `<p style="color: red;">Error: ${error.message}</p>`;
+            }
+        }
+        
+        // Run test when page loads
+        window.onload = testAPI;
+    </script>
+</body>
+</html>

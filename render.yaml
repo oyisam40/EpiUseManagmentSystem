@@ -1,0 +1,27 @@
+services:
+  # Spring Boot Application
+  - type: web
+    name: employee-hierarchy-app
+    env: java
+    plan: free
+    buildCommand: ./mvnw clean package -DskipTests
+    startCommand: java -Dserver.port=$PORT -Dspring.profiles.active=prod -jar target/*.jar
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SPRING_DATASOURCE_URL
+        fromDatabase:
+          name: employee-hierarchy-db
+          property: connectionString
+    healthCheckPath: /actuator/health
+
+  # PostgreSQL Database
+  - type: pserv
+    name: employee-hierarchy-db
+    env: postgresql
+    plan: free
+    ipAllowList: []
+    maxConnections: 97
+
